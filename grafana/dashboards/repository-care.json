@@ -2,7 +2,7 @@
   "uid": "ouroboros-care",
   "title": "Ouroboros-o11y | Repository Care",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5m",
   "time": {
     "from": "now-24h",
@@ -357,6 +357,57 @@
         "sortBy": [
           {
             "displayName": "Snapshot age (seconds)",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "title": "Why a repository needs care",
+      "description": "Contributions to total score: inactivity, open backlog and stale PRs.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc(ouroboros_care_factor)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true
+            },
+            "renameByName": {
+              "repo": "Repository",
+              "factor": "Reason",
+              "Value": "Points"
+            }
+          }
+        }
+      ],
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Points",
             "desc": true
           }
         ]

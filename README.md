@@ -23,3 +23,7 @@ Grafana text integration using an approved JSON datasource, CI/deployment health
 ## Existing ShadowOps LGTM stack
 
 See [optional integration](integration/shadowops/README.md) for Alloy → Mimir and opt-in commit snapshots via Loki. Commit events are disabled by default.
+
+## Care explanations and individual cadence
+
+The default score retains the 60/25/15 weights. The HTML report shows the largest contributor, and `ouroboros_care_factor` exposes the three bounded numeric contributions. Configure a repository policy as an object such as `{ "state": "active", "target_days": 60 }` to allow longer maintenance cycles; old string policies remain supported. The age contribution saturates at the target days. A score is a recommendation, not an alert or a mandate to change stable software.
