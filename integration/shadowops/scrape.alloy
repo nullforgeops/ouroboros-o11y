@@ -1,0 +1,6 @@
+// Append to the existing Alloy configuration once.
+prometheus.scrape "ouroboros" {
+  targets = [{"__address__" = "ouroboros:9109", "job" = "ouroboros"}]
+  scrape_interval = "60s"
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}

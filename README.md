@@ -19,3 +19,7 @@ python -m unittest discover -s tests
 ## Next
 
 Grafana text integration using an approved JSON datasource, CI/deployment health, merged PR activity, issue age scoring, explicit backlog adapters and rate-limit backoff. Integrate with existing monitoring only after validating the local exporter.
+
+## Existing ShadowOps LGTM stack
+
+See [optional integration](integration/shadowops/README.md) for Alloy → Mimir and opt-in commit snapshots via Loki. Commit events are disabled by default.

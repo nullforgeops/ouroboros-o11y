@@ -1,0 +1,43 @@
+{
+  "uid": "ouroboros-commits",
+  "title": "Ouroboros-o11y | Latest commit snapshots",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-2h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Commit snapshots (latest first)",
+      "description": "One snapshot per successful poll; repeated SHAs are expected. Missing data means no recent events, not no commits.",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"ouroboros\",event=\"commit_snapshot\"} | json | line_format \"{{.repo}} · {{.last_commit}} · {{.commit_url}}\"",
+          "queryType": "range",
+          "maxLines": 200
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLogDetails": true
+      }
+    }
+  ]
+}
