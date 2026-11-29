@@ -8,6 +8,7 @@ import threading
 import time
 import urllib.request
 import urllib.parse
+from commit_events import publish_commit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DAY = 86400
@@ -108,7 +109,13 @@ def refresh(config, store):
             continue
         for repo in repos:
             try:
-                store.save(collect_repo(api, repo, config.get("policy", {}), now))
+                row = collect_repo(api, repo, config.get("policy", {}), now)
+                store.save(row)
+                if config.get("publish_commit_events", False):
+                    try:
+                        publish_commit(row)
+                    except Exception as exc:
+                        print("commit event failed", type(exc).__name__, flush=True)
             except Exception as exc:
                 print("collection failed", repo["full_name"], type(exc).__name__, flush=True)
         store.prune(owner, {r["full_name"] for r in repos})

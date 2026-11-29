@@ -1,0 +1,20 @@
+services:
+  ouroboros:
+    build:
+      context: ${OUROBOROS_SOURCE:?set absolute checkout path}
+    restart: unless-stopped
+    env_file:
+      - ${OUROBOROS_SOURCE}/.env
+    volumes:
+      - ${OUROBOROS_SOURCE}/config.json:/config/config.json:ro
+      - ouroboros_data:/data
+    expose:
+      - "9109"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+volumes:
+  ouroboros_data:
