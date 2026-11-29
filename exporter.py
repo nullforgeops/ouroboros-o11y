@@ -9,6 +9,7 @@ import time
 import urllib.request
 import urllib.parse
 from commit_events import publish_commit
+from care_policy import care_details
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DAY = 86400
@@ -22,9 +23,8 @@ def meaningful(commit):
     return not (author.endswith("[bot]") or author in {"dependabot", "renovate"} or msg.startswith(("chore(deps", "build(deps")))
 
 def score(age, issues, stale_prs, state="active"):
-    if state != "active" or age is None:
-        return None
-    return round(60 * min(max(age, 0)/30, 1) + 25 * min(issues/25, 1) + 15 * min(stale_prs/5, 1), 1)
+    details = care_details(age, issues, stale_prs, state)
+    return details["score"] if details else None
 
 class GitHub:
     def __init__(self, token):
@@ -50,7 +50,9 @@ class GitHub:
 def collect_repo(api, repo, policy, now):
     name = repo["full_name"]
     path = "/repos/" + name
-    state = "archived" if repo["archived"] else policy.get(name, "active")
+    configured = policy.get(name, "active")
+    settings = configured if isinstance(configured, dict) else {"state": configured}
+    state = "archived" if repo["archived"] else settings.get("state", "active")
     base = {"repo": name, "url": repo["html_url"], "state": state, "collected_at": now}
     if state == "archived":
         return base
@@ -71,11 +73,12 @@ def collect_repo(api, repo, policy, now):
     backlog = [i for i in issues if "pull_request" not in i]
     age = lambda c: max(0, (now - stamp(c["commit"]["committer"]["date"]))/DAY) if c else None
     stale = sum(now - stamp(pr["updated_at"]) >= 7*DAY for pr in prs)
+    details = care_details(age(significant), len(backlog), stale, state, settings.get("target_days", 30))
     return dict(base, last_commit=(latest["commit"]["message"].splitlines() or [""])[0] if latest else None,
                 commit_url=latest["html_url"] if latest else None, sha=latest["sha"] if latest else None,
                 commit_age_days=age(latest), meaningful_age_days=age(significant),
                 issues=len(backlog), oldest_issue_days=max((max(0, (now-stamp(i["created_at"]))/DAY) for i in backlog), default=0),
-                prs=len(prs), stale_prs=stale, care=score(age(significant), len(backlog), stale, state))
+                prs=len(prs), stale_prs=stale, care=details["score"] if details else None, care_details=details)
 
 class Store:
     def __init__(self, path):
@@ -135,6 +138,8 @@ def metrics(rows, now, max_age=3600):
             continue
         for source, target in {"care":"care_deficit","commit_age_days":"commit_age_days","meaningful_age_days":"meaningful_age_days","issues":"open_issues","oldest_issue_days":"oldest_issue_days","prs":"open_prs","stale_prs":"stale_prs"}.items():
             emit(target, label, r.get(source))
+        for factor, value in (r.get("care_details") or {}).get("factors", {}).items():
+            emit("care_factor", label[:-1] + ",factor=" + json.dumps(factor) + "}", value)
     return "\n".join(lines) + "\n"
 
 def html_report(rows, now, max_age):
@@ -144,9 +149,9 @@ def html_report(rows, now, max_age):
     for r in rows:
         fresh = now-r["collected_at"] <= max_age
         url = esc(r.get("commit_url") or r["url"])
-        vals = [r["repo"], r["state"], "fresh" if fresh else "STALE", r.get("care") if fresh else None, r.get("issues"), r.get("prs"), r.get("commit_age_days")]
+        vals = [r["repo"], r["state"], "fresh" if fresh else "STALE", r.get("care") if fresh else None, (r.get("care_details") or {}).get("reason") if fresh else None, r.get("issues"), r.get("prs"), r.get("commit_age_days")]
         body.append("<tr>" + "".join("<td>"+esc(v)+"</td>" for v in vals) + '<td><a href="'+url+'">'+esc(r.get("last_commit"))+'</a></td></tr>')
-    return '<!doctype html><meta charset="utf-8"><title>Ouroboros-o11y</title><style>body{font:16px system-ui;background:#16191f;color:#eee;padding:24px}table{border-collapse:collapse;width:100%}td,th{padding:10px;border-bottom:1px solid #444;text-align:left}a{color:#9ad}</style><h1>Repository care</h1><table><tr>'+''.join('<th>'+h+'</th>' for h in ["Repository","State","Data","Care","Issues","PRs","Commit age (d)","Last commit"])+'</tr>'+''.join(body)+'</table>'
+    return '<!doctype html><meta charset="utf-8"><title>Ouroboros-o11y</title><style>body{font:16px system-ui;background:#16191f;color:#eee;padding:24px}table{border-collapse:collapse;width:100%}td,th{padding:10px;border-bottom:1px solid #444;text-align:left}a{color:#9ad}</style><h1>Repository care</h1><table><tr>'+''.join('<th>'+h+'</th>' for h in ["Repository","State","Data","Care","Main reason","Issues","PRs","Commit age (d)","Last commit"])+'</tr>'+''.join(body)+'</table>'
 
 def main():
     with open(os.getenv("OUROBOROS_CONFIG", "config.json")) as f:
