@@ -1,0 +1,12 @@
+services:
+  ouroboros:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./config.json:/config/config.json:ro
+      - ouroboros-data:/data
+    ports:
+      - '127.0.0.1:9109:9109'
+volumes:
+  ouroboros-data:

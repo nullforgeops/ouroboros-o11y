@@ -1,0 +1,10 @@
+{
+  "accounts": {
+    "your-github-owner": "GITHUB_TOKEN"
+  },
+  "interval_seconds": 1800,
+  "policy": {
+    "your-github-owner/stable-project": "stable",
+    "your-github-owner/paused-project": "paused"
+  }
+}
